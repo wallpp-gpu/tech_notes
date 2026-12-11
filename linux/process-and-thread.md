@@ -1,5 +1,7 @@
-# 八股
----
+# Linux 进程与线程
+
+相关笔记：[信号与 IPC](signals-and-ipc.md)、[线程池](../cpp/thread-pool.md)。
+
 ## 进程线程区别
 
 **进程为单独资源管理单位**
@@ -28,18 +30,49 @@
 
 ---
 
-## 一个 C/C++ 程序内存
-.text: 机器指令
-.data: 已经初始化、且初值非零等需要存储初始化数据的全局/静态对象
-.bss: 零初始化或未显式初始化的全局/静态对象
-栈：线程都有自己的，有局部变量，分配快，生命周期通常跟作用域/函数调用有关
-堆：动态内存分配，容易泄露，分配释放成本通常更高，生命周期由程序决定，比栈大
+## exec
+用新的程序映像替换当前进程，不创建新进程，PID 不变。
+**fork+exec**
+```cpp
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
 
----
+int main(void)
+{
+    pid_t pid = fork();
 
-## malloc与new
-malloc/free 是 C 风格动态内存管理接口，malloc 返回原始内存，不负责 C++ 对象构造和析构；new/delete 是 C++ 对象创建与销毁表达式，new 会构造对象，delete 会调用析构函数。二者不能随意混用。
-悬空指针对象已经不存在了，野指针是不知道指向哪里。
-**智能指针：**`std::unique_ptr<MyClass> p = std::make_unique<MyClass>();`离开作用域自动析构。
-`std::unique_ptr<T>`独占所有权，可以move转移所有权
-`auto p1 = std::make_shared<Device>(); auto p2 = p1;`多个对象共享同一块资源的所有权，也是资源管理问题
+    if (pid < 0)
+    {
+        perror("fork");
+        return -1;
+    }
+
+    if (pid == 0)
+    {
+        execlp("ls", "ls", "-l", NULL);
+
+        // 只有 exec 失败才会执行到这里
+        perror("execlp");
+        _exit(127);
+    }
+
+    int status;
+
+    waitpid(pid, &status, 0);
+
+    if (WIFEXITED(status))
+    {
+        printf(
+            "Child exit code: %d\n",
+            WEXITSTATUS(status)
+        );
+    }
+
+    return 0;
+}
+```
+僵尸进程，子进程死了但是没有wait回收，孤儿进程，父进程死了，Linux 会将它重新托管给合适的 reaper 进程，通常是 PID 1 或配置的 subreaper。
+wait是等待回收pid，waitpid等待指定pid
+EAGAIN 和 EWOULDBLOCK 是当前无法操作，稍后再尝试
+EINTR是中断

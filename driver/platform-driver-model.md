@@ -1,3 +1,7 @@
+# Linux 驱动模型：以 platform 总线为例
+
+> 下文的 `platform_device` 匹配链路是 platform 设备示例。I²C 芯片由 I²C 子系统枚举为 `i2c_client`，与 `i2c_driver` 匹配；不是所有设备树节点都直接变成 platform 设备。板级启动资料见 [BSP](../bsp/01-bsp-overview.md)。
+
 **设备树 (描述硬件) → 转换为 platform_device → 注册到平台总线 → 与 platform_driver 匹配 → 调用 probe → 在 probe 中初始化硬件并注册字符设备 (或其他子系统接口) → 用户空间通过 /dev 节点和 file_operations 访问硬件；移除时调用 remove 清理。**
 
 > 总线 (Bus)：一个虚拟的“中介”或“匹配器”。它维护着两条链表：一条挂载所有注册的设备，另一条挂载所有注册的驱动。当有新的设备或驱动加入时，总线负责判断二者是否匹配。

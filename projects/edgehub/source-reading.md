@@ -1,4 +1,6 @@
-# 一些不理解统计
+# EdgeHub：源码疑问与随记
+
+未解问题和阅读记录。协议与接口部分见 [Socket 与非阻塞 I/O](../../network/socket-io.md)。
 
 ```cpp
 if(::setsockopt(fd_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0){
